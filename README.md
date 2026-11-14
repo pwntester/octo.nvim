@@ -584,6 +584,7 @@ require"octo".setup {
   search = {
     completion_overrides = {}, -- key is a qualifier, value is an array table or a function returning a table
   },
+  writers = {}, -- override individual renderers, e.g. write_details = function(bufnr, issue, ...) end
   debug = {
     notify_missing_timeline_items = false,
   },

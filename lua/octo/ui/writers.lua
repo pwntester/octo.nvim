@@ -15,6 +15,30 @@ local vim = vim
 
 local M = {}
 
+---Original writer functions, kept so overrides can call the default
+---implementation without recursing into themselves.
+---@type { [string]: function }
+M.defaults = {}
+
+---Apply writer overrides from config.values.writers.
+---Users can replace any `M.<name>` renderer with their own function.
+---Overrides are looked up dynamically, so internal callers that invoke
+---writers via `M.<name>` pick up the replacement automatically.
+function M.setup()
+  for name, fn in pairs(config.values.writers or {}) do
+    if type(fn) ~= "function" then
+      utils.error(string.format("Octo: writers.%s must be a function", name))
+    elseif M[name] == nil then
+      utils.error(string.format("Octo: unknown writer '%s' in config.writers", name))
+    else
+      if M.defaults[name] == nil then
+        M.defaults[name] = M[name]
+      end
+      M[name] = fn
+    end
+  end
+end
+
 -- Track if we've already warned about ProjectV2 config
 local projects_v2_config_warned = false
 

@@ -168,6 +168,7 @@ local M = {}
 ---@field notifications OctoConfigNotifications
 ---@field poll OctoConfigPoll
 ---@field search OctoConfigSearch
+---@field writers { [string]: function }
 ---@field debug OctoConfigDebug
 
 --- Returns the default octo config values
@@ -570,6 +571,7 @@ function M.get_default_values()
     search = {
       completion_overrides = {}, -- key is a qualifier, value is an array table or a function returning a table
     },
+    writers = {}, -- override individual renderers, e.g. write_details = function(bufnr, issue, ...) end
     debug = {
       notify_missing_timeline_items = false,
     },
@@ -812,6 +814,12 @@ function M.validate_config()
       ---@diagnostic disable-next-line: no-unknown
       for k, v in pairs(config.colors) do
         validate_type(v, string.format("colors.%s", k), "string")
+      end
+    end
+    if validate_type(config.writers, "writers", "table") then
+      ---@diagnostic disable-next-line: no-unknown
+      for k, v in pairs(config.writers) do
+        validate_type(v, string.format("writers.%s", k), "function")
       end
     end
 
