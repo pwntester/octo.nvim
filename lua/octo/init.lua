@@ -38,6 +38,7 @@ function M.setup(user_config)
   end
 
   colors.setup()
+  writers.setup()
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = vim.api.nvim_create_augroup("OctoColors", { clear = true }),
     callback = colors.setup,
@@ -136,7 +137,7 @@ function M.load_buffer(opts)
     local should_restore_cursor = vim.api.nvim_win_is_valid(winid) and vim.api.nvim_win_get_buf(winid) == bufnr
 
     vim.api.nvim_buf_call(bufnr, function()
-      M.create_buffer(kind, obj, repo, false, hostname)
+      M.create_buffer { kind = kind, obj = obj, repo = repo, create = false, hostname = hostname }
 
       if should_restore_cursor then
         -- get size of newly created buffer
@@ -391,11 +392,36 @@ function M.on_cursor_hold()
   }
 end
 
----@param kind "repo"|"discussion"|"release"|"issue"|"pull_request"
----@param obj octo.Issue|octo.PullRequest|octo.Discussion|octo.Release|octo.Repository the object to render
----@param repo string repository full name like "owner/name"
----@param create boolean whether to create a new buffer
-function M.create_buffer(kind, obj, repo, create, hostname)
+---@class OctoCreateBufferOpts
+---@field kind "repo"|"discussion"|"release"|"issue"|"pull" node kind to render
+---@field obj octo.Issue|octo.PullRequest|octo.Discussion|octo.Release|octo.Repository the object to render, e.g. fetched via gh.api.graphql
+---@field repo string repository full name like "owner/name"
+---@field create? boolean whether to create a new buffer (default: false, uses current buffer)
+---@field hostname? string GitHub Enterprise hostname
+
+---Create or reuse an octo buffer and render the given GitHub object into it.
+---This is the entry point for third-party plugins that fetch their own data:
+---pass any GraphQL payload shaped like octo's queries (obj.id, obj.number,
+---title, body, comments, timelineItems, ...) and octo handles buffer
+---creation, configuration, rendering and registration in `octo_buffers`.
+---Returns the created OctoBuffer instance.
+---@param opts OctoCreateBufferOpts
+---@return OctoBuffer|nil
+function M.create_buffer(opts)
+  if type(opts) ~= "table" then
+    utils.error "Octo: create_buffer requires an opts table with obj, repo and kind"
+    return
+  end
+  local kind, obj, repo, create, hostname = opts.kind, opts.obj, opts.repo, opts.create, opts.hostname
+
+  if type(obj) ~= "table" or type(kind) ~= "string" or type(repo) ~= "string" then
+    utils.error "Octo: create_buffer requires an opts table with obj, repo and kind"
+    return
+  end
+  if not (kind == "issue" or kind == "pull" or kind == "discussion" or kind == "repo" or kind == "release") then
+    utils.error("Octo: unknown buffer kind '" .. kind .. "'")
+    return
+  end
   if not obj.id then
     utils.error("Cannot find " .. repo)
     return
@@ -406,7 +432,13 @@ function M.create_buffer(kind, obj, repo, create, hostname)
     bufnr = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_set_current_buf(bufnr)
     -- Include hostname in buffer name if provided
-    if hostname then
+    if kind == "repo" or obj.number == nil then
+      if hostname then
+        vim.cmd(string.format("file octo://%s/%s/repo", hostname, repo))
+      else
+        vim.cmd(string.format("file octo://%s/repo", repo))
+      end
+    elseif hostname then
       vim.cmd(string.format("file octo://%s/%s/%s/%d", hostname, repo, kind, obj.number))
     else
       vim.cmd(string.format("file octo://%s/%s/%d", repo, kind, obj.number))
@@ -437,6 +469,8 @@ function M.create_buffer(kind, obj, repo, create, hostname)
   end
   utils.clear_history()
   require("octo.polling").track_buffer(bufnr)
+
+  return octo_buffer
 end
 
 return M

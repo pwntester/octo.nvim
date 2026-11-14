@@ -1849,7 +1849,7 @@ function M.save_issue(opts)
     opts = {
       cb = gh.create_callback {
         success = function(output)
-          require("octo").create_buffer("issue", vim.json.decode(output), opts.repo, true, nil)
+          require("octo").create_buffer { kind = "issue", obj = vim.json.decode(output), repo = opts.repo, create = true }
           vim.fn.execute "normal! Gk"
           vim.fn.execute "startinsert"
         end,
@@ -2068,7 +2068,7 @@ function M.save_pr(opts)
           success = function(output)
             local pr = vim.json.decode(output)
             utils.info(string.format("#%d - `%s` created successfully", pr.number, pr.title))
-            require("octo").create_buffer("pull", pr, opts.repo, true, nil)
+            require("octo").create_buffer { kind = "pull", obj = pr, repo = opts.repo, create = true }
           end,
         },
       },

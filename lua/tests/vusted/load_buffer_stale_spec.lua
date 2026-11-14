@@ -47,14 +47,14 @@ describe("octo.load_buffer stale callbacks", function()
       })
     end
 
-    octo.create_buffer = function(kind, obj, repo, create, hostname)
+    octo.create_buffer = function(opts)
       table.insert(create_calls, {
         bufnr = vim.api.nvim_get_current_buf(),
-        kind = kind,
-        obj = obj,
-        repo = repo,
-        create = create,
-        hostname = hostname,
+        kind = opts.kind,
+        obj = opts.obj,
+        repo = opts.repo,
+        create = opts.create,
+        hostname = opts.hostname,
       })
     end
   end)

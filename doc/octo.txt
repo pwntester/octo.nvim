@@ -185,6 +185,63 @@ There are plenty of examples in the repo so consider checking it out for more
 reference or read more in the GitHub discussion:
 `Octo discussion edit 876 pwntester/octo.nvim`
 
+CUSTOM OCTO BUFFERS                             *octo-lua-api-create-buffer*
+
+`require("octo").create_buffer` builds an octo-styled buffer from data you
+fetched yourself. Pass a GraphQL payload shaped like one of octo's queries
+and octo handles buffer creation, configuration, rendering and registration: >lua
+
+    local gh = require "octo.gh"
+
+    gh.api.graphql {
+        f = { query = [[
+            query($owner: String!, $name: String!, $number: Int!) {
+                repository(owner: $owner, name: $name) {
+                    issue(number: $number) {
+                        id
+                        number
+                        title
+                        body
+                        state
+                    }
+                }
+            }
+        ]] },
+        F = { owner = "pwntester", name = "octo.nvim", number = 1000 },
+        jq = ".data.repository.issue",
+        opts = {
+            cb = gh.create_callback {
+                success = function(output)
+                    local obj = vim.json.decode(output)
+                    require("octo").create_buffer {
+                        kind = "issue",
+                        obj = obj,
+                        repo = "pwntester/octo.nvim",
+                        create = true,
+                    }
+                end,
+            },
+        },
+    }
+<
+
+Options:
+- `kind`: one of `"issue"`, `"pull"`, `"discussion"`, `"repo"` or
+  `"release"`
+- `obj`: the node to render. It must include an `id`. For issues and PRs it
+  should also include `number`, `title`, `body`, `state`, `reactionGroups`,
+  `comments.nodes` and `timelineItems.nodes` to render the timeline.
+  The easiest way to get a complete shape is to reuse the query templates
+  from `require("octo.gh.queries")` with `require("octo.gh.graphql")`
+- `repo`: full repository name like `"owner/name"`
+- `create`: whether to create a new buffer (default: `false`, renders in
+  the current buffer)
+- `hostname`: optional GitHub Enterprise hostname
+
+Returns the `OctoBuffer` instance, so plugins can react to what was
+rendered or interact with it through the same tooling octo uses
+internally.
+
 COMMANDS                                        *octo-commands*
 
 There is only one main command: `Octo <object> <action> [args]` command. If no
@@ -485,6 +542,34 @@ CONFIGURATION                                   *octo-config*
 
 See the README (<https://github.com/pwntester/octo.nvim>) for an example
 configuration in Lua. Open with `:Octo repo view pwntester/octo.nvim`
+
+Writer overrides                                *octo-config-writers*
+
+Octo renders issue, PR, discussion, release and repo buffers with a set of
+Lua renderers in `octo.ui.writers`. Each one can be replaced with a custom
+function through `writers` in the configuration: >lua
+
+    require("octo").setup({
+      writers = {
+        -- replace the details table renderer, receives the same
+        -- arguments as require("octo.ui.writers").write_details
+        write_details = function(bufnr, issue, update, include_status)
+          local writers = require "octo.ui.writers"
+          writers.defaults.write_details(bufnr, issue, update, include_status)
+          -- e.g. append extra lines, re-style headers, drop sections, ...
+        end,
+      },
+    })
+<
+
+Notes:
+- Only names that exist in `require("octo.ui.writers")` are accepted;
+  unknown names are reported as configuration errors
+- Overrides apply everywhere octo renders, including pickers previewers
+- The original function is available as `require("octo.ui.writers").defaults
+  .<name>`, so an override can wrap or post-process the default
+- `write_block` is the lowest level writer and is used by all others;
+  overriding it affects every render
 
 
 PR REVIEW                                       *octo-pr-review*
