@@ -76,6 +76,56 @@ local approve_pr = function()
   end)
 end
 
+--- Focus the next (delta = 1) or previous (delta = -1) commit of the PR under review.
+--- Does not wrap. From the whole-PR view, next is the first commit and previous the last.
+---@param delta integer
+local step_review_commit = function(delta)
+  local current_review = reviews.get_current_review()
+  if not current_review then
+    return
+  end
+
+  local pr = current_review.pull_request
+  gh.api.get {
+    "/repos/{repo}/pulls/{number}/commits",
+    format = { repo = pr.repo, number = pr.number },
+    paginate = true,
+    opts = {
+      cb = gh.create_callback {
+        success = function(output)
+          local commits = vim.json.decode(output)
+          local current = current_review.layout.right.commit
+
+          local index
+          for i, commit in ipairs(commits) do
+            if commit.sha == current then
+              index = i
+            end
+          end
+
+          local target
+          if index then
+            target = index + delta
+          elseif delta > 0 then
+            target = 1
+          else
+            target = #commits
+          end
+
+          if target < 1 or target > #commits then
+            utils.info(delta > 0 and "Already at the last commit" or "Already at the first commit")
+            return
+          end
+
+          local commit = commits[target]
+          local parent = commit.parents and commit.parents[1] and commit.parents[1].sha or nil
+          current_review:focus_commit(commit.sha, parent)
+        end,
+      },
+    },
+  }
+end
+
 return {
   repo_options = function()
     local commands = require("octo.commands").commands
@@ -309,6 +359,12 @@ return {
     require("octo.picker").review_commits(current_review, function(right, left)
       current_review:focus_commit(right, left)
     end)
+  end,
+  next_commit = function()
+    step_review_commit(1)
+  end,
+  prev_commit = function()
+    step_review_commit(-1)
   end,
   list_changed_files = context.within_pr(function(buffer)
     require("octo.picker").changed_files(buffer)
