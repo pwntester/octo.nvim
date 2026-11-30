@@ -527,6 +527,8 @@ function M.get_default_values()
         goto_file = { lhs = "gf", desc = "go to file" },
         copy_sha = { lhs = "<C-e>", desc = "copy commit SHA to system clipboard" },
         review_commits = { lhs = "<localleader>C", desc = "review PR commits" },
+        next_commit = { lhs = "]C", desc = "review next PR commit" },
+        prev_commit = { lhs = "[C", desc = "review previous PR commit" },
       },
       file_panel = {
         submit_review = { lhs = "<localleader>vs", desc = "submit review" },
@@ -546,6 +548,8 @@ function M.get_default_values()
         close_review_tab = { lhs = "<C-c>", desc = "close review tab" },
         toggle_viewed = { lhs = "<localleader><space>", desc = "toggle viewer viewed state" },
         review_commits = { lhs = "<localleader>C", desc = "review PR commits" },
+        next_commit = { lhs = "]C", desc = "review next PR commit" },
+        prev_commit = { lhs = "[C", desc = "review previous PR commit" },
       },
       notification = {
         read = { lhs = "<localleader>nr", desc = "mark notification as read" },

@@ -540,6 +540,8 @@ require"octo".setup {
       goto_file = { lhs = "gf", desc = "go to file" },
       copy_sha = { lhs = "<C-e>", desc = "copy commit SHA to system clipboard" },
       review_commits = { lhs = "<localleader>C", desc = "review PR commits" },
+      next_commit = { lhs = "]C", desc = "review next PR commit" },
+      prev_commit = { lhs = "[C", desc = "review previous PR commit" },
     },
     file_panel = {
       submit_review = { lhs = "<localleader>vs", desc = "submit review" },
@@ -559,6 +561,8 @@ require"octo".setup {
       close_review_tab = { lhs = "<C-c>", desc = "close review tab" },
       toggle_viewed = { lhs = "<localleader><space>", desc = "toggle viewer viewed state" },
       review_commits = { lhs = "<localleader>C", desc = "review PR commits" },
+      next_commit = { lhs = "]C", desc = "review next PR commit" },
+      prev_commit = { lhs = "[C", desc = "review previous PR commit" },
     },
     notification = {
       read = { lhs = "<localleader>nr", desc = "mark notification as read" },
@@ -801,6 +805,7 @@ If no command is passed, the argument to `Octo` is treated as a URL from where a
 - Review pending comments with `Octo review comments`
   - Use <CR> to jump to the selected pending comment
 - If you want to review a specific commit, use `Octo review commit` to pick a commit. The file panel will get filtered to show only files changed by that commit. Any comments placed on these files will be applied at that specific commit level and will be added to the pending review.
+  - While reviewing a commit, `]C` and `[C` move to the next and previous commit of the PR (no wrap-around).
 - When ready, submit the review with `Octo review submit`
 - A new float window will pop up. Enter the top level review comment and exit to normal mode. Then press `<C-m>` to submit a comment, `<C-a>` to approve it or `<C-r>` to request changes
 
