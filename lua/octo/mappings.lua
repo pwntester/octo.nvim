@@ -93,9 +93,11 @@ local step_review_commit = function(delta)
     opts = {
       cb = gh.create_callback {
         success = function(output)
+          ---@type { sha: string, parents: { sha: string }[] }[]
           local commits = vim.json.decode(output)
           local current = current_review.layout.right.commit
 
+          ---@type integer?
           local index
           for i, commit in ipairs(commits) do
             if commit.sha == current then
@@ -103,6 +105,7 @@ local step_review_commit = function(delta)
             end
           end
 
+          ---@type integer
           local target
           if index then
             target = index + delta
@@ -117,9 +120,13 @@ local step_review_commit = function(delta)
             return
           end
 
+          ---@type { sha: string, parents: { sha: string }[] }
           local commit = commits[target]
-          local parent = commit.parents and commit.parents[1] and commit.parents[1].sha or nil
-          current_review:focus_commit(commit.sha, parent)
+          if not commit.parents or not commit.parents[1] then
+            utils.error "Commit has no parent to diff against"
+            return
+          end
+          current_review:focus_commit(commit.sha, commit.parents[1].sha)
         end,
       },
     },
