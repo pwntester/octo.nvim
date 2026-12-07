@@ -184,55 +184,74 @@ end
 ---
 ---   parse("octo://invalid")
 ---   -- Returns: nil
+local valid_kinds = {
+  issue = true,
+  pull = true,
+  discussion = true,
+  release = true,
+}
+
+---@param kind? string
+---@return string?
+local function normalize_kind(kind)
+  if kind == "issues" then
+    return "issue"
+  elseif kind == "pulls" then
+    return "pull"
+  elseif kind == "discussions" then
+    return "discussion"
+  end
+  return kind
+end
+
 M.parse = function(bufname)
   -- Try to parse with hostname: octo://hostname/owner/repo/kind/id
-  local hostname, repo, kind, id = string.match(bufname, "octo://([^/]+)/([^/]+/[^/]+)/([^/]+)/([0-9a-zA-Z.%-_]+)")
+  local hostname, repo, kind, id = string.match(bufname, "^octo://([^/]+)/([^/]+/[^/]+)/([^/]+)/([0-9a-zA-Z.%-_]+)$")
+  kind = normalize_kind(kind)
+  if hostname and valid_kinds[kind] then
+    return {
+      repo = repo,
+      kind = kind,
+      id = id,
+      hostname = hostname,
+    }
+  end
 
   -- Fall back to without hostname: octo://owner/repo/kind/id
-  if not hostname then
-    repo, kind, id = string.match(bufname, "octo://(.+)/(.+)/([0-9a-zA-Z.%-_]+)")
-    hostname = nil
+  repo, kind, id = string.match(bufname, "^octo://([^/]+/[^/]+)/([^/]+)/([0-9a-zA-Z.%-_]+)$")
+  kind = normalize_kind(kind)
+  if repo and valid_kinds[kind] then
+    return {
+      repo = repo,
+      kind = kind,
+      id = id,
+      hostname = nil,
+    }
   end
 
-  -- Normalize plural forms to singular
-  if kind == "issues" then
-    kind = "issue"
-  elseif kind == "pulls" then
-    kind = "pull"
-  elseif kind == "discussions" then
-    kind = "discussion"
+  -- Try repo URI with hostname: octo://hostname/owner/repo/repo
+  hostname, repo = string.match(bufname, "^octo://([^/]+)/([^/]+/[^/]+)/repo$")
+  if hostname then
+    return {
+      repo = repo,
+      kind = "repo",
+      id = "repo",
+      hostname = hostname,
+    }
   end
 
-  if id == "repo" or not repo then
-    -- Try with hostname: octo://hostname/owner/repo/repo
-    hostname, repo = string.match(bufname, "octo://([^/]+)/([^/]+/[^/]+)/repo")
-    if not hostname then
-      -- Fall back without hostname: octo://owner/repo/repo
-      repo = string.match(bufname, "octo://(.+)/repo")
-      hostname = nil
-    end
-    if repo then
-      kind = "repo"
-    end
+  -- Fall back to repo URI without hostname: octo://owner/repo/repo
+  repo = string.match(bufname, "^octo://([^/]+/[^/]+)/repo$")
+  if repo then
+    return {
+      repo = repo,
+      kind = "repo",
+      id = "repo",
+      hostname = nil,
+    }
   end
 
-  if (kind == "issue" or kind == "pull") and not repo and not id then
-    return
-  elseif kind == "repo" and not repo then
-    return
-  end
-
-  -- Return nil if we couldn't parse anything meaningful
-  if not repo or not kind then
-    return
-  end
-
-  return {
-    repo = repo,
-    kind = kind,
-    id = id,
-    hostname = hostname,
-  }
+  return nil
 end
 
 return M

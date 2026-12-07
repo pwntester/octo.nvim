@@ -105,6 +105,10 @@ function M.load_buffer(opts)
   local winid = vim.api.nvim_get_current_win()
   local cursor_pos = vim.api.nvim_win_get_cursor(winid)
   local bufname = vim.fn.bufname(bufnr)
+  local split, path = utils.get_split_and_path(bufnr)
+  if split and path then
+    return
+  end
   local buffer_info = uri.parse(bufname)
   if buffer_info == nil then
     utils.print_err("Cannot parse buffer name: " .. bufname)
