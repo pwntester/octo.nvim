@@ -172,7 +172,7 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
   ---@field baseRefName string
   ---@field baseRefOid string
   ---@field baseRepository { name: string, nameWithOwner: string }
-  ---@field milestone { title: string, state: string, openIssueCount: number, closedIssueCount: number, progressPercentage: number }
+  ---@field milestone { title: string, state: string, openIssues: { totalCount: number }, closedIssues: { totalCount: number }, progressPercentage: number }
   ---@field author { login: string }
   ---@field authorAssociation string
   ---@field viewerDidAuthor boolean
@@ -256,8 +256,8 @@ query($endCursor: String) {
       milestone {
         title
         state
-        openIssueCount
-        closedIssueCount
+        openIssues: issues(states: OPEN) { totalCount }
+        closedIssues: issues(states: CLOSED) { totalCount }
         progressPercentage
       }
       author {
