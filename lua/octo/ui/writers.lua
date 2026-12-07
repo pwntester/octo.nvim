@@ -1484,7 +1484,7 @@ function M.write_comment(bufnr, comment, kind, line)
   table.insert(
     comments_metadata,
     CommentMetadata:new {
-      author = "",
+      author = not utils.is_blank(comment.author) and comment.author.login or "",
       id = comment.id,
       databaseId = comment.databaseId,
       dirty = false,
