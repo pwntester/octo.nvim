@@ -532,12 +532,17 @@ function M._create_buffer(opts)
       string.format("octo://%s/review/%s/file/%s/%s", opts.repo, current_review.id, string.upper(opts.split), opts.path)
     local existing_bufnr = utils.find_named_buffer(bufname)
     if existing_bufnr then
-      -- Buffer already exists, most likely because review is already opened
-      return existing_bufnr
+      if vim.api.nvim_buf_is_loaded(existing_bufnr) then
+        -- Buffer already exists and is loaded, most likely because review is already opened
+        return existing_bufnr
+      end
+      -- Clean up unloaded stale buffer so a fresh loaded buffer can be populated
+      pcall(vim.api.nvim_buf_delete, existing_bufnr, { force = true })
     end
 
     bufnr = vim.api.nvim_create_buf(false, false)
     vim.api.nvim_buf_set_name(bufnr, bufname)
+    vim.bo[bufnr].bufhidden = "hide"
     if opts.binary then
       vim.bo[bufnr].modifiable = true
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "Binary file" })

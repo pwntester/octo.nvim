@@ -241,5 +241,25 @@ describe("Uri module:", function()
         id = "1",
       }, parsed)
     end)
+
+    it("returns nil for review diff buffer URIs", function()
+      eq(nil, uri.parse "octo://pwntester/octo.nvim/review/123/file/LEFT/lua/octo/init.lua")
+      eq(nil, uri.parse "octo://pwntester/octo.nvim/review/123/file/RIGHT/README.md")
+      eq(nil, uri.parse "octo://github.enterprise.com/owner/repo/review/42/file/LEFT/src/main.rs")
+    end)
+
+    it("returns nil for unknown resource kinds or trailing path segments", function()
+      eq(nil, uri.parse "octo://pwntester/octo.nvim/review/123")
+      eq(nil, uri.parse "octo://pwntester/octo.nvim/issue/42/extra")
+      eq(nil, uri.parse "octo://pwntester/octo.nvim/repo/extra")
+    end)
+
+    it("parses a release tag literally named repo", function()
+      eq({
+        repo = "pwntester/octo.nvim",
+        kind = "release",
+        id = "repo",
+      }, uri.parse "octo://pwntester/octo.nvim/release/repo")
+    end)
   end)
 end)
