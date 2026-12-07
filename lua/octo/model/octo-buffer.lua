@@ -1050,7 +1050,7 @@ function OctoBuffer:get_pr(callback)
   local opts = {
     bufnr = bufnr,
     repo = self.repo,
-    head_repo = self:pullRequest().headRepository.nameWithOwner,
+    head_repo = utils.get_head_repo(self:pullRequest()),
     head_ref_name = self:pullRequest().headRefName,
     number = self.number,
     id = self:pullRequest().id,

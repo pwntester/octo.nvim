@@ -156,7 +156,7 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
   ---@field closedAt string
   ---@field updatedAt string
   ---@field url string
-  ---@field headRepository { nameWithOwner: string }
+  ---@field headRepository? { nameWithOwner: string } null when the head repository was deleted
   ---@field closingIssuesReferences { totalCount: integer, nodes: octo.fragments.Issue[] }
   ---@field files { nodes: { path: string, viewerViewedState: octo.FileViewedState }[] }
   ---@field merged boolean

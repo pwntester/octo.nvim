@@ -11,7 +11,7 @@ local M = {}
 
 ---@class PullRequest
 ---@field repo string
----@field head_repo string
+---@field head_repo? string nil when the head repository no longer exists
 ---@field head_ref_name string
 ---@field owner string
 ---@field name string
@@ -29,7 +29,7 @@ PullRequest.__index = PullRequest
 
 ---@class PullRequestOpts
 ---@field repo string
----@field head_repo string
+---@field head_repo? string
 ---@field head_ref_name string
 ---@field number integer
 ---@field id string
@@ -217,7 +217,7 @@ function PullRequest:get_commit_changed_files(rev, callback)
 end
 
 ---Helper function to create a PullRequest with merge base
----@param opts { repo: string, head_repo: string, head_ref_name: string, number: integer, id: string, bufnr?: integer }
+---@param opts { repo: string, head_repo?: string, head_ref_name: string, number: integer, id: string, bufnr?: integer }
 ---@param obj octo.PullRequest
 ---@param cb fun(pull_request: PullRequest)
 function M.create_with_merge_base(opts, obj, cb)
@@ -227,8 +227,14 @@ function M.create_with_merge_base(opts, obj, cb)
   -- Fetch merge base for accurate diff using GitHub Compare API
   -- For cross-repository (fork) PRs, refs must be qualified as "owner:branch"
   local base_ref = owner .. ":" .. obj.baseRefName
-  local head_owner = opts.head_repo and utils.split_repo(opts.head_repo) or owner
-  local head_ref = head_owner .. ":" .. obj.headRefName
+  local head_ref ---@type string
+  if opts.head_repo then
+    local head_owner = utils.split_repo(opts.head_repo)
+    head_ref = head_owner .. ":" .. obj.headRefName
+  else
+    -- The head repository was deleted, so compare against the head commit
+    head_ref = obj.headRefOid
+  end
   local endpoint = string.format("repos/%s/%s/compare/%s...%s", owner, name, base_ref, head_ref)
   local function create(merge_base_sha)
     gh.api.graphql {

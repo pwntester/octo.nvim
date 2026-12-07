@@ -221,6 +221,16 @@ function M.is_blank(s)
   )
 end
 
+---Get the "owner/name" of a pull request's head repository, nil if it was deleted
+---@param pr { headRepository?: { nameWithOwner: string } }
+---@return string?
+function M.get_head_repo(pr)
+  if M.is_blank(pr.headRepository) then
+    return nil
+  end
+  return pr.headRepository.nameWithOwner
+end
+
 ---Get the search type for a GitHub search query.
 ---The advanced search syntax (parentheses and AND/OR/NOT operators) is only
 ---supported by the ISSUE_ADVANCED search type. With the default "auto"
@@ -605,7 +615,7 @@ function M.in_pr_branch_locally_tracked(pr)
   -- Github repos are case insensitive, ignore case when comparing to local remotes
   local local_repo = M.get_remote_name({ local_remote }):lower()
 
-  if local_repo == pr.head_repo:lower() and local_branch == pr.head_ref_name then
+  if pr.head_repo and local_repo == pr.head_repo:lower() and local_branch == pr.head_ref_name then
     return true
   end
 
@@ -1786,7 +1796,7 @@ function M.get_pull_request_for_current_branch(cb)
 
                 local opts = {
                   repo = base_owner .. "/" .. base_name,
-                  head_repo = obj.headRepository.nameWithOwner,
+                  head_repo = M.get_head_repo(obj),
                   number = number,
                   id = id,
                   head_ref_name = obj.headRefName,
