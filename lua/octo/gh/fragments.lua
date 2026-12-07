@@ -1516,7 +1516,7 @@ fragment PullRequestTimelineItemsConnectionFragment on PullRequestTimelineItemsC
   ---@field url string
   ---@field viewerDidAuthor boolean
   ---@field viewerCanUpdate boolean
-  ---@field milestone { title: string, state: string, openIssueCount: number, closedIssueCount: number, progressPercentage: number }
+  ---@field milestone { title: string, state: string, openIssues: { totalCount: number }, closedIssues: { totalCount: number }, progressPercentage: number }
   ---@field author { login: string }
 
   M.issue_information = [[
@@ -1539,8 +1539,8 @@ fragment IssueInformationFragment on Issue {
   milestone {
     title
     state
-    openIssueCount
-    closedIssueCount
+    openIssues: issues(states: OPEN) { totalCount }
+    closedIssues: issues(states: CLOSED) { totalCount }
     progressPercentage
   }
   author { login }

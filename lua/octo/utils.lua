@@ -492,16 +492,26 @@ function M.create_milestone(title, description)
   }
 end
 
+---@alias octo.MilestonePayload { title: string, state: string, openIssues?: { totalCount: number }, closedIssues?: { totalCount: number }, openIssueCount?: number, closedIssueCount?: number, progressPercentage?: number }
+
 ---Extract progress information from a milestone payload
----@param milestone { title: string, state: string, openIssueCount: number?, closedIssueCount: number?, progressPercentage: number? }?
+---@param milestone octo.MilestonePayload?
 ---@return { open: number, closed: number, total: number, percentage: number }?
 function M.get_milestone_progress(milestone)
-  if not milestone or not milestone.openIssueCount then
+  if not milestone then
     return nil
   end
 
-  local open = milestone.openIssueCount or 0
-  local closed = milestone.closedIssueCount or 0
+  local open = (type(milestone.openIssues) == "table" and milestone.openIssues.totalCount) or milestone.openIssueCount
+  local closed = (type(milestone.closedIssues) == "table" and milestone.closedIssues.totalCount)
+    or milestone.closedIssueCount
+
+  if open == nil and closed == nil then
+    return nil
+  end
+
+  open = open or 0
+  closed = closed or 0
   local total = open + closed
 
   if total == 0 then
