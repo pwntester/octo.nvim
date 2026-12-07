@@ -260,7 +260,9 @@ function OctoBuffer:async_fetch_taggable_users()
 
   -- add comment authors
   for _, c in pairs(self.commentsMetadata) do
-    table.insert(users, c.author)
+    if not utils.is_blank(c.author) then
+      table.insert(users, c.author)
+    end
   end
 
   -- add repo contributors
