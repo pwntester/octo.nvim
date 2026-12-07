@@ -232,8 +232,7 @@ function M.create_with_merge_base(opts, obj, cb)
     local head_owner = utils.split_repo(opts.head_repo)
     head_ref = head_owner .. ":" .. obj.headRefName
   else
-    -- The head repository is gone (e.g. a deleted fork), so its branch can't be
-    -- named. The head commit is still reachable from the base repository.
+    -- The head repository was deleted, so compare against the head commit
     head_ref = obj.headRefOid
   end
   local endpoint = string.format("repos/%s/%s/compare/%s...%s", owner, name, base_ref, head_ref)

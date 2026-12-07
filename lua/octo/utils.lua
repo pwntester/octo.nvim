@@ -221,9 +221,7 @@ function M.is_blank(s)
   )
 end
 
----Get the "owner/name" of a pull request's head repository.
----GitHub returns a null head repository when it no longer exists, for
----example when the fork a pull request was opened from has been deleted.
+---Get the "owner/name" of a pull request's head repository, nil if it was deleted
 ---@param pr { headRepository?: { nameWithOwner: string } }
 ---@return string?
 function M.get_head_repo(pr)
@@ -617,7 +615,6 @@ function M.in_pr_branch_locally_tracked(pr)
   -- Github repos are case insensitive, ignore case when comparing to local remotes
   local local_repo = M.get_remote_name({ local_remote }):lower()
 
-  -- Without a head repository (e.g. a deleted fork) no local remote can track it
   if pr.head_repo and local_repo == pr.head_repo:lower() and local_branch == pr.head_ref_name then
     return true
   end
