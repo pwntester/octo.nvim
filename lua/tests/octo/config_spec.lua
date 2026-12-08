@@ -198,6 +198,26 @@ describe("Octo config", function()
         config.values.mappings = "not a table"
         assert.True(vim.tbl_count(require("octo.config").validate_config()) ~= 0)
       end)
+
+      it("should return invalid when a mapping entry isn't a table", function()
+        config.values.mappings.review_diff.select_next_entry = "not a table"
+        assert.True(vim.tbl_count(require("octo.config").validate_config()) ~= 0)
+      end)
+
+      it("should return invalid when a mapping lhs isn't a string", function()
+        config.values.mappings.review_diff.select_next_entry.lhs = 123
+        assert.True(vim.tbl_count(require("octo.config").validate_config()) ~= 0)
+      end)
+
+      it("should return invalid when a mapping rhs isn't a function", function()
+        config.values.mappings.review_diff.select_next_entry.rhs = "not a function"
+        assert.True(vim.tbl_count(require("octo.config").validate_config()) ~= 0)
+      end)
+
+      it("should return invalid when a mapping mode isn't a table", function()
+        config.values.mappings.review_diff.add_review_comment.mode = "n"
+        assert.True(vim.tbl_count(require("octo.config").validate_config()) ~= 0)
+      end)
     end)
 
     describe("for good configs", function()
@@ -215,6 +235,15 @@ describe("Octo config", function()
           label = function()
             return {}
           end,
+        }
+        assert.True(vim.tbl_count(require("octo.config").validate_config()) == 0)
+      end)
+
+      it("should return valid when a mapping has a function rhs", function()
+        config.values.mappings.review_diff.my_custom_action = {
+          lhs = "<localleader>u",
+          desc = "custom action",
+          rhs = function() end,
         }
         assert.True(vim.tbl_count(require("octo.config").validate_config()) == 0)
       end)

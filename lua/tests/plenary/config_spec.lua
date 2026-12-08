@@ -80,5 +80,27 @@ describe("Config module:", function()
       assert.truthy(errors["file_panel.use_icons"])
       assert.truthy(errors["file_panel.get_icon"])
     end)
+
+    it("rejects invalid buffer mapping entries", function()
+      this.values.mappings.review_diff.select_next_entry = "invalid"
+      assert.True(vim.tbl_count(this.validate_config()) ~= 0)
+
+      this.values = this.get_default_values()
+      this.values.mappings.review_diff.select_next_entry.lhs = 123
+      assert.True(vim.tbl_count(this.validate_config()) ~= 0)
+
+      this.values = this.get_default_values()
+      this.values.mappings.review_diff.select_next_entry.rhs = "not a function"
+      assert.True(vim.tbl_count(this.validate_config()) ~= 0)
+    end)
+
+    it("accepts buffer mappings with a function rhs", function()
+      this.values.mappings.review_diff.my_custom_action = {
+        lhs = "<localleader>u",
+        desc = "custom action",
+        rhs = function() end,
+      }
+      eq({}, this.validate_config())
+    end)
   end)
 end)

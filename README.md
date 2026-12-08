@@ -973,6 +973,33 @@ Add the following mappings for `octo` file type:
 
 Set `mappings_disable_default = true` in user config.
 
+**How can I add a custom action to a buffer?**
+
+Mapping entries normally select one of octo's builtin actions by name, but you can
+also pass a `rhs` function directly. This works in any window section
+(`issue`, `pull_request`, `review_diff`, `file_panel`, `review_thread`, etc.):
+
+```lua
+require("octo").setup({
+  mappings = {
+    review_diff = {
+      -- any action name works when rhs is provided
+      next_unreviewed_thread = {
+        lhs = "<localleader>u",
+        desc = "jump to the next pending thread",
+        rhs = function()
+          local reviews = require "octo.reviews"
+          local layout = reviews.get_current_layout()
+          if layout then
+            layout:select_next_unviewed_file()
+          end
+        end,
+      },
+    },
+  },
+})
+```
+
 ## 🙌 Contributing
 
 Contributions are always welcome!
