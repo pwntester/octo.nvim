@@ -34,6 +34,7 @@ function M.setup()
       if M.defaults[name] == nil then
         M.defaults[name] = M[name]
       end
+      ---@diagnostic disable-next-line: no-unknown
       M[name] = fn
     end
   end
