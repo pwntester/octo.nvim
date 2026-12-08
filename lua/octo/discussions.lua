@@ -31,7 +31,12 @@ local function create_discussion(opts)
           utils.info("Successfully created discussion " .. opts.title)
           ---@type octo.Discussion
           local resp = vim.json.decode(output)
-          octo.create_buffer("discussion", resp, resp.repository.nameWithOwner, true)
+          octo.create_buffer {
+            kind = "discussion",
+            obj = resp,
+            repo = resp.repository.nameWithOwner,
+            create = true,
+          }
         end,
       },
     },

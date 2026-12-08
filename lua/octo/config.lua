@@ -2,7 +2,12 @@ local vim = vim
 local M = {}
 
 ---@alias OctoMappingsWindow "issue" | "pull_request" | "review_thread" | "submit_win" | "review_diff" | "file_panel" | "repo" | "notification" | "runs" | "discussion"
----@alias OctoMappingsList { [string]: table}
+---@class OctoMapping
+---@field lhs string
+---@field desc? string
+---@field mode? string[]
+---@field rhs? function Custom right-hand-side function, used instead of a builtin action
+---@alias OctoMappingsList { [string]: OctoMapping}
 ---@alias OctoPickers "telescope" | "fzf-lua" | "snacks" | "default"
 ---@alias OctoSplit "right" | "left"
 ---@alias OctoMergeMethod "squash" | "rebase" | "merge"
@@ -169,6 +174,7 @@ local M = {}
 ---@field notifications OctoConfigNotifications
 ---@field poll OctoConfigPoll
 ---@field search OctoConfigSearch
+---@field writers { [string]: function }
 ---@field debug OctoConfigDebug
 
 --- Returns the default octo config values
@@ -578,6 +584,7 @@ function M.get_default_values()
       -- includes is:issue and free text.
       type = "auto",
     },
+    writers = {}, -- override individual renderers, e.g. write_details = function(bufnr, issue, ...) end
     debug = {
       notify_missing_timeline_items = false,
     },
@@ -645,6 +652,17 @@ function M.validate_config()
         )
       end
     end
+  end
+
+  ---Checks a variable only when it is present; nil passes optional checks
+  ---@param value any
+  ---@param name string
+  ---@param expected_types type | type[]
+  local function validate_optional(value, name, expected_types)
+    if value == nil then
+      return true
+    end
+    return validate_type(value, name, expected_types)
   end
 
   local function validate_pickers()
@@ -745,9 +763,25 @@ function M.validate_config()
   end
 
   local function validate_mappings()
-    -- TODO(jarviliam): Validate each keymap
     if not validate_type(config.mappings, "mappings", "table") then
       return
+    end
+    for window, entries in pairs(config.mappings) do
+      if validate_type(entries, string.format("mappings.%s", window), "table") then
+        for action, map in pairs(entries) do
+          local base = string.format("mappings.%s.%s", window, action)
+          if validate_type(map, base, "table") then
+            validate_type(map.lhs, string.format("%s.lhs", base), "string")
+            validate_optional(map.desc, string.format("%s.desc", base), "string")
+            validate_optional(map.rhs, string.format("%s.rhs", base), "function")
+            if type(map.mode) == "table" and validate_optional(map.mode, string.format("%s.mode", base), "table") then
+              for i, mode_val in ipairs(map.mode) do
+                validate_type(mode_val, string.format("%s.mode[%d]", base, i), "string")
+              end
+            end
+          end
+        end
+      end
     end
   end
 
@@ -825,6 +859,12 @@ function M.validate_config()
       ---@diagnostic disable-next-line: no-unknown
       for k, v in pairs(config.colors) do
         validate_type(v, string.format("colors.%s", k), "string")
+      end
+    end
+    if validate_type(config.writers, "writers", "table") then
+      ---@diagnostic disable-next-line: no-unknown
+      for k, v in pairs(config.writers) do
+        validate_type(v, string.format("writers.%s", k), "function")
       end
     end
 

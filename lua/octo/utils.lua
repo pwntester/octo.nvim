@@ -1973,19 +1973,19 @@ end
 function M.apply_mappings(kind, bufnr)
   local mappings = require "octo.mappings"
   local conf = config.values
-  for action, value in pairs(conf.mappings[kind]) do
+  for action, value in pairs(conf.mappings[kind] or {}) do
     if
       not M.is_blank(value)
       and not M.is_blank(action)
       and not M.is_blank(value.lhs)
-      and not M.is_blank(mappings[action])
+      and (type(value.rhs) == "function" or not M.is_blank(mappings[action]))
     then
       if M.is_blank(value.desc) then
         value.desc = ""
       end
       local mapping_opts = { silent = true, noremap = true, buffer = bufnr, desc = value.desc }
       local mode = value.mode or "n"
-      vim.keymap.set(mode, value.lhs, mappings[action], mapping_opts)
+      vim.keymap.set(mode, value.lhs, value.rhs or mappings[action], mapping_opts)
     end
   end
 end
