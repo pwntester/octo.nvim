@@ -179,15 +179,15 @@ describe("insert_args:", function()
     }
     gh.insert_args(args, opts)
     local expected = {
-      "-F",
+      "-f",
       "properties[][property_name]=environment",
       "-F",
       "properties[][required]=true",
-      "-F",
+      "-f",
       "properties[][default_value]=production",
-      "-F",
+      "-f",
       "properties[][allowed_values][]=staging",
-      "-F",
+      "-f",
       "properties[][allowed_values][]=production",
     }
     assert_tables_have_same_elements(args, expected)
@@ -205,7 +205,7 @@ describe("insert_args:", function()
     }
     gh.insert_args(args, opts)
     local expected = {
-      "-F",
+      "-f",
       "files[myfile.txt][content]=@myfile.txt",
     }
     eq(args, expected)
