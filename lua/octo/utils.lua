@@ -1588,11 +1588,12 @@ function M.process_patch(patch)
   for _, hunk in ipairs(hunk_strings) do
     local header = vim.split(hunk, "\n")[1]
     ---@type string?, string, string?, string
-    local left_start, left_length, right_start, right_length =
-      header:match "^%s*%-(%d+),?(%d*)%s+%+(%d+),?(%d*)%s*@@"
+    local left_start, left_length, right_start, right_length = header:match "^%s*%-(%d+),?(%d*)%s+%+(%d+),?(%d*)%s*@@"
     if left_start and right_start then
-      local ls, rs = tonumber(left_start) --[[@as integer]], tonumber(right_start) --[[@as integer]]
-      local ll, rl = tonumber(left_length) or 1, tonumber(right_length) or 1
+      local ls = tonumber(left_start) --[[@as integer]]
+      local rs = tonumber(right_start) --[[@as integer]]
+      local ll = tonumber(left_length) or 1
+      local rl = tonumber(right_length) or 1
       table.insert(hunks, hunk)
       table.insert(left_ranges, { ls, math.max(ls + ll - 1, 0) })
       table.insert(right_ranges, { rs, math.max(rs + rl - 1, 0) })

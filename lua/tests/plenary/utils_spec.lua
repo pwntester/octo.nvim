@@ -254,6 +254,44 @@ describe("utils.pop_key", function()
   end)
 end)
 
+describe("process_patch", function()
+  it("reads the start and count of both sides", function()
+    local hunks, left_ranges, right_ranges = this.process_patch "@@ -5,3 +10,4 @@\n context\n+added"
+    eq(#hunks, 1)
+    eq(left_ranges, { { 5, 7 } })
+    eq(right_ranges, { { 10, 13 } })
+  end)
+
+  it("treats a count omitted on the left side as 1", function()
+    local hunks, left_ranges, right_ranges = this.process_patch "@@ -1 +1,4 @@\n-old\n+new"
+    eq(#hunks, 1)
+    eq(left_ranges, { { 1, 1 } })
+    eq(right_ranges, { { 1, 4 } })
+  end)
+
+  it("treats a count omitted on the right side as 1", function()
+    local hunks, left_ranges, right_ranges = this.process_patch "@@ -3,2 +5 @@\n-old\n+new"
+    eq(#hunks, 1)
+    eq(left_ranges, { { 3, 4 } })
+    eq(right_ranges, { { 5, 5 } })
+  end)
+
+  it("treats counts omitted on both sides as 1", function()
+    local hunks, left_ranges, right_ranges = this.process_patch "@@ -1 +1 @@\n-old\n+new"
+    eq(#hunks, 1)
+    eq(left_ranges, { { 1, 1 } })
+    eq(right_ranges, { { 1, 1 } })
+  end)
+
+  it("keeps every hunk when only some omit a count", function()
+    local patch = "@@ -1 +1 @@\n-old\n+new\n@@ -8,2 +8,3 @@\n context\n+added"
+    local hunks, left_ranges, right_ranges = this.process_patch(patch)
+    eq(#hunks, 2)
+    eq(left_ranges, { { 1, 1 }, { 8, 9 } })
+    eq(right_ranges, { { 1, 1 }, { 8, 10 } })
+  end)
+end)
+
 describe("string methods", function()
   describe("title_case", function()
     it("capitalizes the first letter of sentence", function()
