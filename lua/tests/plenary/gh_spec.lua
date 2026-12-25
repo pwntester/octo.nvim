@@ -179,15 +179,15 @@ describe("insert_args:", function()
     }
     gh.insert_args(args, opts)
     local expected = {
-      "-F",
+      "-f",
       "properties[][property_name]=environment",
       "-F",
       "properties[][required]=true",
-      "-F",
+      "-f",
       "properties[][default_value]=production",
-      "-F",
+      "-f",
       "properties[][allowed_values][]=staging",
-      "-F",
+      "-f",
       "properties[][allowed_values][]=production",
     }
     assert_tables_have_same_elements(args, expected)
@@ -205,10 +205,35 @@ describe("insert_args:", function()
     }
     gh.insert_args(args, opts)
     local expected = {
-      "-F",
+      "-f",
       "files[myfile.txt][content]=@myfile.txt",
     }
     eq(args, expected)
+  end)
+  it("nested text is sent raw, other types keep their type", function()
+    local args = {}
+    local opts = {
+      F = {
+        input = {
+          body = "@user 123",
+          title = "123",
+          line = 42,
+          draft = true,
+        },
+      },
+    }
+    gh.insert_args(args, opts)
+    local expected = {
+      "-f",
+      "input[body]=@user 123",
+      "-f",
+      "input[title]=123",
+      "-F",
+      "input[line]=42",
+      "-F",
+      "input[draft]=true",
+    }
+    assert_tables_have_same_elements(args, expected)
   end)
   it("gh api common use case", function()
     local args = {}

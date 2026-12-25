@@ -294,6 +294,9 @@ end
 function M.insert_input(args, flag, parameter, key, value)
   if type(value) == "boolean" then
     value = tostring(value)
+  elseif type(value) == "string" and flag == "-F" then
+    -- -F reads "@x" as a file and coerces "123"/"true"/"null"; strings are user text, send raw
+    flag = "-f"
   end
 
   if type(value) == "table" then
