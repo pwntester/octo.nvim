@@ -38,8 +38,6 @@ M._null_buffer = {}
 --- the buffer is not ready to be displayed.
 ---@field left_fetched boolean
 ---@field right_fetched boolean
----@field left_winid? integer
----@field right_winid? integer
 ---@field left_comment_ranges? [integer, integer][]
 ---@field right_comment_ranges? [integer, integer][]
 ---@field left_fetching boolean
@@ -70,8 +68,6 @@ FileEntry.winopts = {
 ---  right_lines: string[],
 ---  left_fetched: boolean,
 ---  right_fetched: boolean,
----  left_winid: integer,
----  right_winid: integer,
 ---  left_comment_ranges: [integer, integer][],
 ---  right_comment_ranges: [integer, integer][],
 ---  associated_bufs: integer[],
@@ -175,11 +171,7 @@ end
 ---@param split OctoSplit
 ---@return integer
 function FileEntry:get_alternative_win(split)
-  if split:lower() == "left" then
-    return self.right_winid
-  end
-
-  return self.left_winid
+  return self:get_win(split:lower() == "left" and "right" or "left")
 end
 
 ---Get the buffer id for the alternative side of the provided buffer
@@ -197,11 +189,16 @@ end
 ---@param split OctoSplit
 ---@return integer
 function FileEntry:get_win(split)
-  if split:lower() == "left" then
-    return self.left_winid
+  local layout = require("octo.reviews").get_current_layout()
+  if not layout then
+    return -1
   end
 
-  return self.right_winid
+  if split:lower() == "left" then
+    return layout.left_winid
+  end
+
+  return layout.right_winid
 end
 
 ---Get the buffer id for the side of the provided buffer
@@ -331,8 +328,6 @@ function FileEntry:load_buffers(left_winid, right_winid)
       table.insert(self.associated_bufs, split.bufid)
       ---@diagnostic disable-next-line: no-unknown
       self[split.pos .. "_bufid"] = split.bufid
-      ---@diagnostic disable-next-line: no-unknown
-      self[split.pos .. "_winid"] = split.winid
     end
 
     M._configure_buffer(split.bufid)
